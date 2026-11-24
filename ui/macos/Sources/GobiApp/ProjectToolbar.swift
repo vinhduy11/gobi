@@ -111,12 +111,27 @@ final class ProjectToolbar: NSObject, NSToolbarDelegate {
 
     func set(project: String, branch: String?, target: String, toolchain: String, status: String) {
         statusSummary = status
-        buttons[Item.project]?.setFittedTitle(project + "  ⌄")
+        fit(Item.project, project + "  ⌄")
         buttons[Item.project]?.toolTip = status
-        buttons[Item.branch]?.setFittedTitle((branch ?? "no git") + "  ⌄")
-        buttons[Item.target]?.setFittedTitle(target + "  ⌄")
-        buttons[Item.toolchain]?.setFittedTitle(toolchain + "  ⌄")
+        fit(Item.branch, (branch ?? "no git") + "  ⌄")
+        fit(Item.target, target + "  ⌄")
+        fit(Item.toolchain, toolchain + "  ⌄")
         buttons[Item.toolchain]?.toolTip = "Go toolchain used by Run, Test and gopls"
+    }
+
+    private var titles: [NSToolbarItem.Identifier: String] = [:]
+
+    /// Gives a button its title and the toolbar a new item for it: the toolbar measures an item once, when it is inserted, so a button
+    /// that only grows its own width constraint afterwards stays clipped to the width of the placeholder title.
+    private func fit(_ id: NSToolbarItem.Identifier, _ text: String) {
+        guard titles[id] != text else { return }
+        titles[id] = text
+        buttons[id]?.setFittedTitle(text)
+        guard let index = toolbar.items.firstIndex(where: { $0.itemIdentifier == id }) else { return }
+        let tip = buttons[id]?.toolTip
+        toolbar.removeItem(at: index)
+        toolbar.insertItem(withItemIdentifier: id, at: index)
+        buttons[id]?.toolTip = tip
     }
 
     /// The theme changed: icons take its colours again.
@@ -165,6 +180,7 @@ final class ProjectToolbar: NSObject, NSToolbarDelegate {
         buttons[id] = button
         let item = NSToolbarItem(itemIdentifier: id)
         item.view = button
+        if let text = titles[id] { button.setFittedTitle(text) }
         item.isBordered = false
         if #available(macOS 26.0, *) { item.style = .plain }
         return item
@@ -177,7 +193,7 @@ final class ProjectToolbar: NSObject, NSToolbarDelegate {
 
     func set(environment: String, remote: Bool) {
         self.remote = remote
-        buttons[Item.environment]?.setFittedTitle(environment + "  ⌄")
+        fit(Item.environment, environment + "  ⌄")
         buttons[Item.environment]?.contentTintColor = remote ? .systemOrange : ThemeColors.positive
         buttons[Item.environment]?.toolTip = "Environment: " + environment
     }

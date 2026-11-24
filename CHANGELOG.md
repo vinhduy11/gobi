@@ -4,6 +4,10 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Fixed
+- The project, branch, environment and Go version buttons in the toolbar were clipped to their placeholder width (`mqtt-`, `mast`): the toolbar measures an item once, so a width constraint set later did nothing. The item is now inserted again when its title changes.
+- Code just below the visible lines (for example the next `func`) could show with no colour at all after gopls' semantic tokens arrived: only the paragraphs inside the viewport were coloured again, and TextKit does not re-validate paragraphs it already laid out beyond it. Every laid-out paragraph is coloured again now.
+
 ## [0.1.0-alpha.11] - 2026-11-23
 
 ### Fixed

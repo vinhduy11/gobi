@@ -25,17 +25,16 @@ final class SyntaxHighlighter {
         }
     }
 
-    /// The theme changed: paragraphs off screen are coloured when TextKit lays them out next; the ones already laid out in the viewport
-    /// are coloured here, because invalidation alone does not make TextKit run the validator again for them.
+    /// The theme or the semantic tokens changed: paragraphs not laid out yet are coloured when TextKit lays them out next, but the ones
+    /// already laid out are coloured here, because invalidation alone does not make TextKit run the validator again for them. That
+    /// includes the ones TextKit keeps laid out just outside the viewport: left alone they scroll into view without colour.
+    /// Without `ensuresLayout` the enumeration visits only fragments that exist, so the cost still follows what is laid out.
     func recolourAll() {
         guard let layout = textView?.textLayoutManager else { return }
         layout.invalidateRenderingAttributes(for: layout.documentRange)
-        if let viewport = layout.textViewportLayoutController.viewportRange {
-            layout.enumerateTextLayoutFragments(from: viewport.location, options: []) { [weak self] fragment in
-                guard fragment.rangeInElement.location.compare(viewport.endLocation) == .orderedAscending else { return false }
-                self?.colour(fragment, in: layout)
-                return true
-            }
+        layout.enumerateTextLayoutFragments(from: layout.documentRange.location, options: []) { [weak self] fragment in
+            self?.colour(fragment, in: layout)
+            return true
         }
         textView?.needsDisplay = true
     }
