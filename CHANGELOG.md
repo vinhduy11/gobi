@@ -4,6 +4,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-24
+
 ### Fixed
 - The project, branch, environment and Go version buttons in the toolbar were clipped to their placeholder width (`mqtt-`, `mast`): the toolbar measures an item once, so a width constraint set later did nothing. The item is now inserted again when its title changes.
 - Code just below the visible lines (for example the next `func`) could show with no colour at all after gopls' semantic tokens arrived: only the paragraphs inside the viewport were coloured again, and TextKit does not re-validate paragraphs it already laid out beyond it. Every laid-out paragraph is coloured again now.
@@ -310,7 +312,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - The handshake and the control channel are binary now (protobuf wire format, hand-coded in `internal/wire` and `GobiClient/Wire.swift`, no dependency). A JSON handshake is refused with a reply that says so. The LSP channel still carries JSON-RPC because gopls speaks it and the broker passes the bytes through. Both sides test the same golden bytes; the wire parser has a fuzz test. Field layout in `docs/architect/wire-protocol.md`.
 - `gobid` with no arguments now serves instead of printing usage.
 
-[Unreleased]: https://github.com/vinhduy11/gobi/compare/v0.1.0-alpha.11...HEAD
+[Unreleased]: https://github.com/vinhduy11/gobi/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/vinhduy11/gobi/compare/v0.1.0-alpha.11...v0.1.0
 [0.1.0-alpha.11]: https://github.com/vinhduy11/gobi/compare/v0.1.0-alpha.10...v0.1.0-alpha.11
 [0.1.0-alpha.10]: https://github.com/vinhduy11/gobi/compare/v0.1.0-alpha.9...v0.1.0-alpha.10
 [0.1.0-alpha.9]: https://github.com/vinhduy11/gobi/compare/v0.1.0-alpha.8...v0.1.0-alpha.9
