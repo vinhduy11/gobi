@@ -4,6 +4,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-11-30
+
 ### Changed
 - The environment (profile) button in the toolbar now sits right before the `go run` configuration, and the Go version popup moved from the toolbar to the bottom right corner of the status bar.
 
@@ -315,7 +317,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - The handshake and the control channel are binary now (protobuf wire format, hand-coded in `internal/wire` and `GobiClient/Wire.swift`, no dependency). A JSON handshake is refused with a reply that says so. The LSP channel still carries JSON-RPC because gopls speaks it and the broker passes the bytes through. Both sides test the same golden bytes; the wire parser has a fuzz test. Field layout in `docs/architect/wire-protocol.md`.
 - `gobid` with no arguments now serves instead of printing usage.
 
-[Unreleased]: https://github.com/vinhduy11/gobi/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/vinhduy11/gobi/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/vinhduy11/gobi/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/vinhduy11/gobi/compare/v0.1.0-alpha.11...v0.1.0
 [0.1.0-alpha.11]: https://github.com/vinhduy11/gobi/compare/v0.1.0-alpha.10...v0.1.0-alpha.11
 [0.1.0-alpha.10]: https://github.com/vinhduy11/gobi/compare/v0.1.0-alpha.9...v0.1.0-alpha.10
