@@ -16,12 +16,12 @@ Gobi uses [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`, with a
 
 ## Branches
 
-`develop` is where finished work is integrated; `main` holds what is released. Releases are cut on `main`
+`main` is the only long-lived branch: finished work is squash-merged into it and releases are cut on it
 (see `docs/claude/rule.md` for the branch rules).
 
 ## Cutting a release
 
-1. Make sure the work is merged into `develop`, then `develop` into `main` (fast-forward), and that every user-visible change has
+1. Make sure the work is merged into `main` and that every user-visible change has
    an entry under `## [Unreleased]` in `CHANGELOG.md` (Added / Changed / Fixed / Removed).
 2. On a clean `main`: `scripts/release.sh 0.1.0-alpha.2` (add `--dry-run` first to see what it will do).
    It checks the version is valid and higher than the current one, writes `VERSION`, turns `[Unreleased]` into
@@ -39,7 +39,6 @@ Gobi uses [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`, with a
 6. Publish: `scripts/publish-release.sh 0.1.0-alpha.2` (needs the GitHub CLI: `brew install gh && gh auth login`). A version with
    a pre-release part is published as a **pre-release**. Without `gh`, create the release on GitHub by hand: choose the tag, paste
    the notes file, attach the DMG and its `.sha256`, tick "Set as a pre-release" for alpha, beta and rc.
-7. Merge `main` back into `develop` so the release commit is on both.
 
 ## Updates
 
