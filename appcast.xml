@@ -5,6 +5,15 @@
     <link>https://github.com/vinhduy11/gobi</link>
     <description>Updates for Gobi</description>
     <item>
+      <title>0.1.1</title>
+      <sparkle:version>80</sparkle:version>
+      <sparkle:shortVersionString>0.1.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <pubDate>Mon, 30 Nov 2026 08:23:54 +0000</pubDate>
+      <sparkle:fullReleaseNotesLink>https://github.com/vinhduy11/gobi/releases/tag/v0.1.1</sparkle:fullReleaseNotesLink>
+      <enclosure url="https://github.com/vinhduy11/gobi/releases/download/v0.1.1/Gobi-0.1.1.dmg" length="12802862" type="application/x-apple-diskimage" sparkle:edSignature="Cb6AOxb1RvU+fO6kabsBSgcVGdUakjSscWr33rlv5vpDn7/vLTUkouzHO4uD4wirXocbmq8FS7ow+l11IqQ4AQ==" />
+    </item>
+    <item>
       <title>0.1.0</title>
       <sparkle:version>78</sparkle:version>
       <sparkle:shortVersionString>0.1.0</sparkle:shortVersionString>
