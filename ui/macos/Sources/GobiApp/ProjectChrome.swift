@@ -49,8 +49,11 @@ final class StatusBarView: NSView {
     private let lineEnding = NSTextField(labelWithString: "LF")
     private let goVersion = NSTextField(labelWithString: "")
     private let note = NSTextField(labelWithString: "")
+    private let toolchain = FlatToolbarButton(symbol: nil, title: "Go", label: "Go toolchain used by Run, Test and gopls", action: nil, target: nil)
+    var toolchainMenu: () -> NSMenu? = { nil }
 
-    var texts: [String] { [branch, gopls, note, caret, encoding, lineEnding, goVersion].map(\.stringValue) }
+    var texts: [String] { [branch, gopls, note, caret, encoding, lineEnding, goVersion].map(\.stringValue) + [toolchainText] }
+    var toolchainText: String { toolchain.title.replacingOccurrences(of: "  ⌄", with: "") }
 
     init() {
         super.init(frame: .zero)
@@ -61,7 +64,12 @@ final class StatusBarView: NSView {
             label.lineBreakMode = .byTruncatingTail
         }
         note.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let row = NSStackView(views: [branch, gopls, note, NSView(), caret, encoding, lineEnding, goVersion])
+        toolchain.font = NSFont.systemFont(ofSize: 11)
+        toolchain.contentTintColor = .secondaryLabelColor
+        toolchain.target = self
+        toolchain.action = #selector(toolchainPressed)
+        toolchain.isEnabled = true
+        let row = NSStackView(views: [branch, gopls, note, NSView(), caret, encoding, lineEnding, goVersion, toolchain])
         row.spacing = 16
         row.edgeInsets = NSEdgeInsets(top: 0, left: 16, bottom: 0, right: 16)
         row.translatesAutoresizingMaskIntoConstraints = false
@@ -81,6 +89,14 @@ final class StatusBarView: NSView {
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
+    /// The Go version Run will use, a popup at the bottom right.
+    func set(toolchain title: String) { toolchain.setFittedTitle(title + "  ⌄") }
+
+    @objc private func toolchainPressed() {
+        guard let menu = toolchainMenu() else { return }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: toolchain.bounds.height + 2), in: toolchain)
+    }
+
     func set(branch text: String?, gopls: String, go: String?) {
         branch.stringValue = text.map { "⎇ " + $0 } ?? ""
         branch.isHidden = text == nil
@@ -94,6 +110,7 @@ final class StatusBarView: NSView {
         branch.isHidden = text == nil
         gopls.stringValue = service
         goVersion.stringValue = languageLabel
+        goVersion.isHidden = languageLabel.hasPrefix("Go")   // the toolchain button next to it already says it
     }
 
     func set(note text: String) { note.stringValue = text }

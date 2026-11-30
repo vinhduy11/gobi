@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Changed
+- The environment (profile) button in the toolbar now sits right before the `go run` configuration, and the Go version popup moved from the toolbar to the bottom right corner of the status bar.
+
 ## [0.1.0] - 2026-11-24
 
 ### Fixed

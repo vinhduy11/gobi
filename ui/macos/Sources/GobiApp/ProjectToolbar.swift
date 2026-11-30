@@ -66,20 +66,19 @@ final class FlatToolbarButton: NSButton {
 }
 
 /// The window toolbar of the Main mock, IntelliJ style: sidebar toggle, project and branch on the left; the run configuration
-/// with Run, Debug and Profile, then environment and Go version in the middle; search and inspector toggle on the right.
+/// with Run, Debug and Profile, preceded by the environment; search and inspector toggle on the right. The Go version lives in the status bar.
 /// Profile is drawn dimmed until those features exist.
 final class ProjectToolbar: NSObject, NSToolbarDelegate {
     private enum Item {
         static let sidebar = NSToolbarItem.Identifier("sidebar"), project = NSToolbarItem.Identifier("project"), branch = NSToolbarItem.Identifier("branch")
         static let target = NSToolbarItem.Identifier("target"), run = NSToolbarItem.Identifier("run"), debug = NSToolbarItem.Identifier("debug")
-        static let more = NSToolbarItem.Identifier("more"), environment = NSToolbarItem.Identifier("environment"), toolchain = NSToolbarItem.Identifier("toolchain")
+        static let more = NSToolbarItem.Identifier("more"), environment = NSToolbarItem.Identifier("environment")
         static let search = NSToolbarItem.Identifier("search"), inspector = NSToolbarItem.Identifier("inspector")
     }
 
     private let toolbar = NSToolbar(identifier: "GobiProject2")
     private var buttons: [NSToolbarItem.Identifier: FlatToolbarButton] = [:]
     private var statusSummary = ""
-    var toolchainMenu: () -> NSMenu? = { nil }
     var projectMenu: () -> NSMenu? = { nil }
     var branchMenu: () -> NSMenu? = { nil }
     var environmentMenu: () -> NSMenu? = { nil }
@@ -94,7 +93,6 @@ final class ProjectToolbar: NSObject, NSToolbarDelegate {
 
     var targetText: String { buttons[Item.target]?.title.replacingOccurrences(of: "  ⌄", with: "") ?? "" }
     var statusText: String { statusSummary }
-    var toolchainText: String { buttons[Item.toolchain]?.title.replacingOccurrences(of: "  ⌄", with: "") ?? "" }
     var runTitle: String { running ? "Stop" : "Run" }
 
     override init() {
@@ -109,14 +107,12 @@ final class ProjectToolbar: NSObject, NSToolbarDelegate {
         window.titleVisibility = .hidden
     }
 
-    func set(project: String, branch: String?, target: String, toolchain: String, status: String) {
+    func set(project: String, branch: String?, target: String, status: String) {
         statusSummary = status
         fit(Item.project, project + "  ⌄")
         buttons[Item.project]?.toolTip = status
         fit(Item.branch, (branch ?? "no git") + "  ⌄")
         fit(Item.target, target + "  ⌄")
-        fit(Item.toolchain, toolchain + "  ⌄")
-        buttons[Item.toolchain]?.toolTip = "Go toolchain used by Run, Test and gopls"
     }
 
     private var titles: [NSToolbarItem.Identifier: String] = [:]
@@ -154,7 +150,7 @@ final class ProjectToolbar: NSObject, NSToolbarDelegate {
     // MARK: delegate
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [Item.sidebar, Item.project, Item.branch, Item.environment, Item.toolchain, .flexibleSpace, Item.target, Item.run, Item.debug, Item.more, Item.search, Item.inspector]
+        [Item.sidebar, Item.project, Item.branch, .flexibleSpace, Item.environment, Item.target, Item.run, Item.debug, Item.more, Item.search, Item.inspector]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { toolbarDefaultItemIdentifiers(toolbar) }
@@ -170,13 +166,12 @@ final class ProjectToolbar: NSObject, NSToolbarDelegate {
         case Item.debug: button = FlatToolbarButton(symbol: "ladybug", label: "Debug", action: #selector(debugPressed), target: self)
         case Item.more: button = FlatToolbarButton(symbol: "ellipsis", label: "More run actions", action: #selector(morePressed), target: self)
         case Item.environment: button = FlatToolbarButton(symbol: "circle.fill", title: "local", label: "Environment", tint: ThemeColors.positive, action: #selector(environmentPressed), target: self)
-        case Item.toolchain: button = FlatToolbarButton(symbol: nil, title: "Go", label: "Go toolchain", action: #selector(toolchainPressed), target: self)
         case Item.search: button = FlatToolbarButton(symbol: "magnifyingglass", label: "Search and commands (⇧⌘P)", action: #selector(search), target: self)
         case Item.inspector: button = FlatToolbarButton(symbol: "sidebar.right", label: "Toggle inspector", action: #selector(inspector), target: self)
         default: return nil
         }
         if id == Item.project { button.font = NSFont.systemFont(ofSize: 13, weight: .semibold) }
-        if id == Item.branch || id == Item.environment || id == Item.toolchain { button.contentTintColor = id == Item.environment ? ThemeColors.positive : .secondaryLabelColor }
+        if id == Item.branch || id == Item.environment { button.contentTintColor = id == Item.environment ? ThemeColors.positive : .secondaryLabelColor }
         buttons[id] = button
         let item = NSToolbarItem(itemIdentifier: id)
         item.view = button
@@ -186,7 +181,6 @@ final class ProjectToolbar: NSObject, NSToolbarDelegate {
         return item
     }
 
-    @objc private func toolchainPressed() { popUp(toolchainMenu(), from: buttons[Item.toolchain]) }
     @objc private func environmentPressed() { popUp(environmentMenu(), from: buttons[Item.environment]) }
 
     private var remote = false

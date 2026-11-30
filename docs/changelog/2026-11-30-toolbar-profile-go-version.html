@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Toolbar profile and Go version</title></head><body>
+<h1>Toolbar: profile next to go run, Go version in the status bar</h1>
+<h2>Specs</h2><p>Move the environment (profile) button right next to <code>go run</code>; move the Go version choice to the bottom right corner.</p>
+<h2>Actions</h2><ul>
+<li><code>ProjectToolbar.swift</code>: removed the toolchain item; the environment item is now placed after the flexible space, before the run configuration.</li>
+<li><code>ProjectChrome.swift</code>: <code>StatusBarView</code> has a toolchain popup button at the far right; the Go language label is hidden since the button says it.</li>
+<li><code>ProjectWindowController.swift</code>: the toolchain menu and title are wired to the status bar.</li></ul>
+<h2>Tradeoffs</h2><p>Reused the existing toolchain menu and button class instead of a new control. The "Go x.y.z" language label is hidden for Go files to avoid showing the version twice; other languages keep their label.</p>
+</body></html>

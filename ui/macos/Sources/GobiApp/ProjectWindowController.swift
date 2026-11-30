@@ -193,7 +193,7 @@ final class ProjectWindowController: NSWindowController, NSOutlineViewDataSource
         }
         debugPanel.onAddWatch = { [weak self] expression in self?.addWatch(expression) }
         debugPanel.onRemoveWatch = { [weak self] index in self?.removeWatch(at: index) }
-        toolbar.toolchainMenu = { [weak self] in self?.toolchainMenu() }
+        statusBar.toolchainMenu = { [weak self] in self?.toolchainMenu() }
         toolbar.projectMenu = { [weak self] in self?.projectMenu() }
         toolbar.onStop = { [weak self] in self?.stopRun() }
         toolbar.onSearch = { [weak self] in self?.commandPalette { action in if let delegate = NSApp.delegate as? AppDelegate { MainMenuBuilder.perform(action: action, delegate: delegate) } } }
@@ -605,7 +605,7 @@ final class ProjectWindowController: NSWindowController, NSOutlineViewDataSource
     var sidebarSymbolTitles: [String] { sidebarSymbols?.titles ?? [] }
     var inspectorModuleText: [String] { inspector.moduleText }
     var toolbarTargetText: String { toolbar.targetText }
-    var toolbarToolchainText: String { toolbar.toolchainText }
+    var toolbarToolchainText: String { statusBar.toolchainText }
     var toolbarStatusText: String { toolbar.statusText }
     var toolbarRunTitle: String { toolbar.runTitle }
 
@@ -1713,9 +1713,10 @@ final class ProjectWindowController: NSWindowController, NSOutlineViewDataSource
         var uts = utsname(); uname(&uts)
         let machine = withUnsafePointer(to: &uts.machine) { $0.withMemoryRebound(to: CChar.self, capacity: 256) { String(cString: $0) } }
         toolbar.set(environment: environments.activeName.isEmpty ? "local" : environments.activeName, remote: environments.active?.isRemote ?? false)
-        toolbar.set(project: root.lastPathComponent, branch: branchName, target: runPackageTarget().map { "go run " + $0 } ?? "go run", toolchain: toolchainTitle,
+        toolbar.set(project: root.lastPathComponent, branch: branchName, target: runPackageTarget().map { "go run " + $0 } ?? "go run",
                     status: ToolbarText.status(goplsReady: connected, goVersion: goVersion, platform: ToolbarText.platform(system: "darwin", machine: machine)))
         toolbar.set(running: isRunning)
+        statusBar.set(toolchain: toolchainTitle)
         let language = currentPane?.editorFile.language ?? "go"
         let problemsHere = path.map { diagnosticsByPath[$0]?.count ?? 0 } ?? 0
         statusBar.set(branch: branchName, service: StatusBar.serviceText(language: language, connected: connected, restricted: !isTrusted), languageLabel: StatusBar.languageLabel(language: language, goVersion: goVersion, problems: problemsHere))
