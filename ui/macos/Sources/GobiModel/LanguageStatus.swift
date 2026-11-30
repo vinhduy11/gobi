@@ -1,4 +1,7 @@
 extension StatusBar {
+    /// True for the languages gobid has a server for (gopls, the built-in JSON and Markdown one); a plain text file has none, and gobid refuses it.
+    public static func hasLanguageService(language: String) -> Bool { ["go", "json", "markdown"].contains(language) }
+
     /// What the left of the status bar says about the language service of the open file.
     public static func serviceText(language: String, connected: Bool, restricted: Bool) -> String {
         switch language {

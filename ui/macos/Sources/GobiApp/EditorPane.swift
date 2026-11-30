@@ -406,6 +406,7 @@ final class EditorPane: NSViewController {
 
     /// Connects to gobid on a background thread so the window shows immediately.
     func connect() {
+        guard StatusBar.hasLanguageService(language: editorFile.language) else { return }
         let editorFile = self.editorFile
         let trusted = self.trusted
         let goRoot = self.goRoot

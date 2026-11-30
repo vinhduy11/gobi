@@ -121,6 +121,11 @@ struct LanguageStatusTests {
         #expect(StatusBar.languageLabel(language: "plaintext", goVersion: "1.26.5", problems: 0) == "Plain text")
     }
 
+    @Test func onlyLanguagesGobidServesGetALanguageService() {
+        #expect(["go", "json", "markdown"].allSatisfy(StatusBar.hasLanguageService))
+        #expect(!StatusBar.hasLanguageService(language: "plaintext"))
+    }
+
     @Test func markdownHeadingsAreCounted() {
         #expect(FileFacts.headingCount("# a\n\ntext\n## b\n```\n# not a heading\n```\n### c\nSetext\n===\n") == 4)
         #expect(FileFacts.headingCount("") == 0)

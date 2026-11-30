@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Fixed
+- Opening a file with no language service (a `.txt`, a dotfile, no extension) showed "Cannot reach gobid: gobid refused the connection: language \"plaintext\" is not supported" in the status bar: the editor asked gobid for a language server it does not have. It no longer connects for plain text.
+
 ## [0.1.1] - 2026-11-30
 
 ### Changed
