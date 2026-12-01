@@ -119,3 +119,36 @@ struct GoDirectiveColourTests {
         #expect(lex("x := 1 //go:noinline").tokens == ["number:1", "comment://go:noinline"])
     }
 }
+
+@Suite("SQL, shell and Dockerfile tokenizers")
+struct ScriptTokenizerTests {
+    @Test func sqlKeywordsAreCaseInsensitiveAndWholeWords() {
+        #expect(lex("SELECT id, name FROM users WHERE id = 42;", .sql).tokens == ["keyword:SELECT", "keyword:FROM", "keyword:WHERE", "number:42"])
+        #expect(lex("select * from selected_rows", .sql).tokens == ["keyword:select", "keyword:from"])
+        #expect(lex("name varchar(20) not null", .sql).tokens == ["builtin:varchar", "number:20", "keyword:not", "builtin:null"])
+    }
+
+    @Test func sqlStringsAndComments() {
+        #expect(lex("WHERE n = 'it''s' -- why", .sql).tokens == ["keyword:WHERE", "string:'it''s'", "comment:-- why"])
+        #expect(lex("SELECT 1 /* a */ + 2", .sql).tokens == ["keyword:SELECT", "number:1", "comment:/* a */", "number:2"])
+        let open = lex("/* start", .sql)
+        #expect(open.tokens == ["comment:/* start"] && open.end == .blockComment)
+        let close = lex("end */ SELECT", .sql, state: .blockComment)
+        #expect(close.tokens == ["comment:end */", "keyword:SELECT"] && close.end == .normal)
+    }
+
+    @Test func shellKeywordsVariablesAndComments() {
+        #expect(lex("if [ -f $FILE ]; then echo \"${HOME}\"; fi", .shell).tokens == ["keyword:if", "property:$FILE", "keyword:then", "builtin:echo", #"string:"${HOME}""#, "keyword:fi"])
+        #expect(lex("cd /tmp # go there", .shell).tokens == ["builtin:cd", "comment:# go there"])
+        #expect(lex("echo $# a#b 'x # y'", .shell).tokens == ["builtin:echo", "property:$#", "string:'x # y'"])
+        #expect(lex("docker-compose up", .shell).tokens.isEmpty)
+    }
+
+    @Test func dockerfileInstructionsOnlyAtTheStartOfALine() {
+        #expect(lex("FROM golang:1.26 AS build", .dockerfile).tokens == ["keyword:FROM", "number:1.26", "keyword:AS"])
+        #expect(lex("RUN go build -o /app && echo run", .dockerfile).tokens == ["keyword:RUN"])
+        #expect(lex("  copy . /src", .dockerfile).tokens == ["keyword:copy"])
+        #expect(lex("# FROM ignored", .dockerfile).tokens == ["comment:# FROM ignored"])
+        #expect(lex(#"CMD ["app", "--port=$PORT"]"#, .dockerfile).tokens == ["keyword:CMD", #"string:"app""#, #"string:"--port=$PORT""#])
+    }
+}

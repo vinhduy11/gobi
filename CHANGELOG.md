@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+- Syntax highlighting for SQL (`.sql`), shell scripts (`.sh`, `.bash`, `.zsh`) and Dockerfiles (`Dockerfile`, `Dockerfile.*`, `*.dockerfile`): keywords, strings, comments, numbers and `$variables`. The status bar names the language.
+
 ## [0.1.2] - 2026-11-30
 
 ### Fixed

@@ -77,7 +77,12 @@ public final class EditorDocument: NSObject, NSTextStorageDelegate {
         case "go": return "go"
         case "json": return "json"
         case "md", "markdown": return "markdown"
-        default: return "plaintext"
+        case "sql": return "sql"
+        case "sh", "bash", "zsh": return "shell"
+        case "dockerfile": return "dockerfile"
+        default:
+            let name = fileURL.lastPathComponent.lowercased()
+            return name == "dockerfile" || name.hasPrefix("dockerfile.") ? "dockerfile" : "plaintext"
         }
     }
 
@@ -86,6 +91,9 @@ public final class EditorDocument: NSObject, NSTextStorageDelegate {
         case "go": return .go
         case "json": return .json
         case "markdown": return .markdown
+        case "sql": return .sql
+        case "shell": return .shell
+        case "dockerfile": return .dockerfile
         default: return .plain
         }
     }

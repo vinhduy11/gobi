@@ -20,7 +20,7 @@ public enum LexState: UInt8, Sendable {
 }
 
 public enum SyntaxLanguage: Sendable {
-    case go, json, markdown, plain
+    case go, json, markdown, sql, shell, dockerfile, plain
 }
 
 public func tokenizeLine(_ line: [UInt16], state: LexState, language: SyntaxLanguage) -> (tokens: [SyntaxToken], end: LexState) {
@@ -28,21 +28,24 @@ public func tokenizeLine(_ line: [UInt16], state: LexState, language: SyntaxLang
     case .go: return GoLexer.tokenize(line, state: state)
     case .json: return (JSONLexer.tokenize(line), .normal)
     case .markdown: return MarkdownLexer.tokenize(line, state: state)
+    case .sql: return ScriptLexer.tokenize(line, state: state, dialect: .sql)
+    case .shell: return ScriptLexer.tokenize(line, state: state, dialect: .shell)
+    case .dockerfile: return ScriptLexer.tokenize(line, state: state, dialect: .dockerfile)
     case .plain: return ([], .normal)
     }
 }
 
 // MARK: shared helpers
 
-private func ascii(_ character: Character) -> UInt16 { UInt16(character.asciiValue!) }
+func ascii(_ character: Character) -> UInt16 { UInt16(character.asciiValue!) }
 
-private func isDigit(_ unit: UInt16) -> Bool { unit >= 0x30 && unit <= 0x39 }
+func isDigit(_ unit: UInt16) -> Bool { unit >= 0x30 && unit <= 0x39 }
 
-private func isIdentifierStart(_ unit: UInt16) -> Bool {
+func isIdentifierStart(_ unit: UInt16) -> Bool {
     (unit >= 0x41 && unit <= 0x5A) || (unit >= 0x61 && unit <= 0x7A) || unit == 0x5F || unit >= 0x80
 }
 
-private func isIdentifierPart(_ unit: UInt16) -> Bool { isIdentifierStart(unit) || isDigit(unit) }
+func isIdentifierPart(_ unit: UInt16) -> Bool { isIdentifierStart(unit) || isDigit(unit) }
 
 /// `//go:name` as the first thing on a line is a compiler directive (go:generate, go:build, go:noinline), not prose.
 private func isDirective(_ line: [UInt16], from start: Int, lineStart: Bool) -> Bool {

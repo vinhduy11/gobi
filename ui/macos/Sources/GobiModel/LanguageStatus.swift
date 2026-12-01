@@ -19,6 +19,9 @@ extension StatusBar {
         case "go": return goVersion.map { "Go " + $0 } ?? "Go"
         case "json": name = "JSON"
         case "markdown": name = "Markdown"
+        case "sql": return "SQL"
+        case "shell": return "Shell"
+        case "dockerfile": return "Dockerfile"
         default: return "Plain text"
         }
         return problems > 0 ? "\(name) · \(problems) problem\(problems == 1 ? "" : "s")" : name
