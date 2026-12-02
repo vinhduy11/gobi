@@ -3,24 +3,32 @@ import GobiClient
 import GobiEditor
 import GobiModel
 
-/// One tab: the file name (with a dot while it has unsaved edits) and a close button.
+/// One tab: the file name (with a dot while it has unsaved edits), the folder in grey when another tab has the same name, and a close
+/// button. A preview tab is in italics.
 private final class TabItemView: NSView {
     let path: String
     var onSelect: ((String) -> Void)?
     var onClose: ((String) -> Void)?
+    var onPromote: ((String) -> Void)?
     var menuProvider: ((String) -> NSMenu?)?
     private let label = NSTextField(labelWithString: "")
     private let closeButton = NSButton()
 
-    init(path: String, title: String, isActive: Bool, isDirty: Bool) {
+    init(path: String, label tab: TabLabel, isActive: Bool, isDirty: Bool, isPreview: Bool, maxLabelWidth: CGFloat) {
+        let title = tab.name
         self.path = path
         super.init(frame: .zero)
         wantsLayer = true
         layer?.backgroundColor = (isActive ? ThemeColors.accent.withAlphaComponent(0.18) : NSColor.clear).cgColor
         layer?.cornerRadius = 6
-        label.stringValue = (isDirty ? "● " : "") + title
-        label.font = NSFont.systemFont(ofSize: 12, weight: isActive ? .semibold : .regular)
-        label.textColor = isActive ? ThemeColors.uiText : ThemeColors.uiSecondaryText
+        var font = NSFont.systemFont(ofSize: 12, weight: isActive ? .semibold : .regular)
+        if isPreview { font = NSFontManager.shared.convert(font, toHaveTrait: .italicFontMask) }
+        let color = isActive ? ThemeColors.uiText : ThemeColors.uiSecondaryText
+        let text = NSMutableAttributedString(string: (isDirty ? "● " : "") + title, attributes: [.font: font, .foregroundColor: color])
+        if !tab.hint.isEmpty {
+            text.append(NSAttributedString(string: "  " + tab.hint, attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: color.withAlphaComponent(0.55)]))
+        }
+        label.attributedStringValue = text
         label.lineBreakMode = .byTruncatingMiddle
         closeButton.bezelStyle = .inline
         closeButton.isBordered = false
@@ -37,16 +45,19 @@ private final class TabItemView: NSView {
             row.leadingAnchor.constraint(equalTo: leadingAnchor), row.trailingAnchor.constraint(equalTo: trailingAnchor),
             row.topAnchor.constraint(equalTo: topAnchor), row.bottomAnchor.constraint(equalTo: bottomAnchor),
             closeButton.widthAnchor.constraint(equalToConstant: 14), closeButton.heightAnchor.constraint(equalToConstant: 14),
-            label.widthAnchor.constraint(lessThanOrEqualToConstant: 220),
+            label.widthAnchor.constraint(lessThanOrEqualToConstant: maxLabelWidth),
         ])
         setAccessibilityRole(.radioButton)
-        setAccessibilityLabel(title + (isDirty ? ", unsaved changes" : ""))
+        setAccessibilityLabel(title + (tab.hint.isEmpty ? "" : ", " + tab.hint) + (isDirty ? ", unsaved changes" : "") + (isPreview ? ", preview" : ""))
         setAccessibilityValue(isActive ? 1 : 0)
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
-    override func mouseDown(with event: NSEvent) { onSelect?(path) }
+    override func mouseDown(with event: NSEvent) {
+        onSelect?(path)
+        if event.clickCount == 2 { onPromote?(path) }
+    }
 
     override func otherMouseDown(with event: NSEvent) { onClose?(path) }   // middle click
 
@@ -61,8 +72,13 @@ final class TabBarView: NSView {
     var onClose: ((String) -> Void)?
     /// The right-click menu of a tab, by the tab's path.
     var menuProvider: ((String) -> NSMenu?)?
+    /// A double click on a tab: a preview tab becomes a normal one.
+    var onPromote: ((String) -> Void)?
     private let stack = NSStackView()
     private let scroll = NSScrollView()
+    private let listButton = NSButton()
+    private var tabs = TabStrip()
+    private var laidOutWidth: CGFloat = 0
     private(set) var titles: [String] = []
 
     /// Frames of the tab items in the bar's own coordinates, after layout. Empty when no tab is drawn.
@@ -88,8 +104,19 @@ final class TabBarView: NSView {
         scroll.drawsBackground = false
         scroll.translatesAutoresizingMaskIntoConstraints = false
         addSubview(scroll)
+        // The list of every open tab, at the right end: a menu in most-recent order, for when there are more tabs than fit.
+        listButton.isBordered = false
+        listButton.image = NSImage(systemSymbolName: "chevron.down", accessibilityDescription: "Open files list")
+        listButton.contentTintColor = ThemeColors.icon
+        listButton.toolTip = "All open files"
+        listButton.target = self
+        listButton.action = #selector(showList)
+        listButton.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(listButton)
         NSLayoutConstraint.activate([
-            scroll.leadingAnchor.constraint(equalTo: leadingAnchor), scroll.trailingAnchor.constraint(equalTo: trailingAnchor),
+            listButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6), listButton.centerYAnchor.constraint(equalTo: centerYAnchor),
+            listButton.widthAnchor.constraint(equalToConstant: 24), listButton.heightAnchor.constraint(equalToConstant: 24),
+            scroll.leadingAnchor.constraint(equalTo: leadingAnchor), scroll.trailingAnchor.constraint(equalTo: listButton.leadingAnchor, constant: -4),
             scroll.topAnchor.constraint(equalTo: topAnchor), scroll.bottomAnchor.constraint(equalTo: bottomAnchor),
             heightAnchor.constraint(equalToConstant: 32),
         ])
@@ -107,15 +134,60 @@ final class TabBarView: NSView {
         NSRect(x: 0, y: 0, width: bounds.width, height: 1).fill()
     }
 
+    /// With few tabs a name gets up to 220 points; as they multiply the names shrink (never below 110) and then the strip scrolls.
+    private func labelWidth(count: Int) -> CGFloat {
+        guard count > 0 else { return 220 }
+        let chrome: CGFloat = 38   // padding, close button and spacing around a label
+        let available = scroll.bounds.width - 12 - 28
+        return min(220, max(110, available / CGFloat(count) - chrome))
+    }
+
+    /// Redraws the tabs for a new width of the bar.
+    override func layout() {
+        super.layout()
+        if abs(bounds.width - laidOutWidth) > 1, !tabs.paths.isEmpty { reload(tabs) }
+    }
+
     func reload(_ tabs: TabStrip) {
+        self.tabs = tabs
+        laidOutWidth = bounds.width
         stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         titles = tabs.paths.map { ($0 as NSString).lastPathComponent }
-        for path in tabs.paths {
-            let item = TabItemView(path: path, title: (path as NSString).lastPathComponent, isActive: path == tabs.active, isDirty: tabs.isDirty(path))
+        let width = labelWidth(count: tabs.paths.count)
+        var activeItem: NSView?
+        for (path, label) in zip(tabs.paths, tabs.labels) {
+            let item = TabItemView(path: path, label: label, isActive: path == tabs.active, isDirty: tabs.isDirty(path), isPreview: tabs.isPreview(path), maxLabelWidth: width)
             item.onSelect = { [weak self] in self?.onSelect?($0) }
             item.onClose = { [weak self] in self?.onClose?($0) }
+            item.onPromote = { [weak self] in self?.onPromote?($0) }
             item.menuProvider = { [weak self] in self?.menuProvider?($0) }
             stack.addArrangedSubview(item)
+            if path == tabs.active { activeItem = item }
         }
+        if let activeItem { DispatchQueue.main.async { [weak self] in self?.layoutSubtreeIfNeeded(); activeItem.scrollToVisible(activeItem.bounds) } }
+    }
+
+    /// The menu of the list button: every open file, the latest used first, with its folder where names collide.
+    func listMenu() -> NSMenu {
+        let menu = NSMenu()
+        let labels = Dictionary(uniqueKeysWithValues: zip(tabs.paths, tabs.labels))
+        for path in tabs.recentPaths {
+            guard let label = labels[path] else { continue }
+            let title = (tabs.isDirty(path) ? "● " : "") + label.name + (label.hint.isEmpty ? "" : "  — " + label.hint)
+            let item = NSMenuItem(title: title, action: #selector(listPicked(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = path
+            item.state = path == tabs.active ? .on : .off
+            menu.addItem(item)
+        }
+        return menu
+    }
+
+    @objc private func showList() {
+        listMenu().popUp(positioning: nil, at: NSPoint(x: 0, y: listButton.bounds.height + 2), in: listButton)
+    }
+
+    @objc private func listPicked(_ sender: NSMenuItem) {
+        if let path = sender.representedObject as? String { onSelect?(path) }
     }
 }

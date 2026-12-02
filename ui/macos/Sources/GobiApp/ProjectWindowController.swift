@@ -280,6 +280,11 @@ final class ProjectWindowController: NSWindowController, NSOutlineViewDataSource
         content.translatesAutoresizingMaskIntoConstraints = false
         tabBar.onSelect = { [weak self] path in self?.activate(path) }
         tabBar.onClose = { [weak self] path in self?.closeTab(path) }
+        tabBar.onPromote = { [weak self] path in
+            guard let self else { return }
+            self.tabs.promote(path)
+            self.tabBar.reload(self.tabs)
+        }
         tabBar.menuProvider = { [weak self] path in self?.tabMenu(path: path) }
         let editorColumn = NSStackView(views: [tabBar, breadcrumb, content])
         editorColumnView = editorColumn
@@ -1786,9 +1791,10 @@ final class ProjectWindowController: NSWindowController, NSOutlineViewDataSource
     /// Opens `url` in a tab (or switches to its tab), reading it once and keeping its pane so switching back keeps
     /// edits and position.
     @discardableResult
-    func openFile(_ url: URL) -> Bool {
+    func openFile(_ url: URL, preview: Bool = false) -> Bool {
         let path = url.path
         if panes[path] == nil {
+            if preview, let old = tabs.previewPath, old != path { closeTab(old, force: true) }
             guard let text = try? String(contentsOf: url, encoding: .utf8) else {
                 statusBar.set(note: "\(url.lastPathComponent) is not readable as UTF-8 text")
                 return false
@@ -1826,11 +1832,11 @@ final class ProjectWindowController: NSWindowController, NSOutlineViewDataSource
             pane.onDeletedClose = { [weak self] in self?.closeTab(path, force: true) }
             panes[path] = pane
             applyBreakpoints(to: path)
-            tabs.open(path)
+            tabs.open(path, preview: preview)
             show(pane)
             pane.connect()
         } else {
-            tabs.open(path)
+            tabs.open(path, preview: preview)
             show(panes[path]!)
         }
         recordRecentFile(url)
@@ -2387,7 +2393,12 @@ final class ProjectWindowController: NSWindowController, NSOutlineViewDataSource
     @objc private func explorerDoubleClicked() { activateExplorerRow(outline.clickedRow) }
 
     func activateExplorerRow(_ row: Int) {
-        guard row >= 0, let node = outline.item(atRow: row) as? FileNode, node.isDirectory else { return }
+        guard row >= 0, let node = outline.item(atRow: row) as? FileNode else { return }
+        guard node.isDirectory else {   // a double click on a file keeps its preview tab
+            tabs.promote(node.url.path)
+            tabBar.reload(tabs)
+            return
+        }
         if outline.isItemExpanded(node) { outline.collapseItem(node) } else { outline.expandItem(node) }
     }
 
@@ -2401,7 +2412,8 @@ final class ProjectWindowController: NSWindowController, NSOutlineViewDataSource
         if isReloadingExplorer { return }
         // Every selected file gets a tab, so shift- or command-clicking several files opens them all.
         let selected = outline.selectedRowIndexes.compactMap { outline.item(atRow: $0) as? FileNode }.filter { !$0.isDirectory }
-        openFiles(selected.map(\.url))
+        // One file selected by a click is a preview: it is replaced by the next one until it is edited or double-clicked.
+        if selected.count == 1 { openFile(selected[0].url, preview: true) } else { openFiles(selected.map(\.url)) }
     }
 }
 

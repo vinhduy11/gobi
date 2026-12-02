@@ -6,9 +6,13 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 - Every project gets a `.gobi/` folder when it is opened. `.gobi/settings.json` keeps the project's theme, editor settings, Go toolchain choice and active environment (made from what the app had stored, so an older project changes nothing); Settings changes made with a project in front are saved there. The folder ignores itself with `.gobi/.gitignore`.
+- Preview tabs: a single click on a file in the explorer opens it in an italic tab that the next click replaces; an edit, a double-click on the tab or on the file, or opening it any other way keeps it.
+- A list button at the right end of the tab bar shows every open file, the latest used first, with a check on the active one.
+- Tabs with the same file name show their folder in grey (`0001_x.sql  migrations`), as many folders as it takes to tell them apart.
 
 ### Changed
 - About Gobi is its own themed window: the icon, the version, the build with its commit and release channel, the platform, the log folder, links to the release notes, the update check and the log folder, a button that copies the version information, and the licence.
+- Tab names shrink as tabs multiply (never below 110 points) before the strip scrolls, and the active tab is scrolled into view.
 
 ## [0.1.3] - 2026-12-01
 

@@ -75,3 +75,56 @@ struct TabStripTests {
         #expect(!tabs.isDirty("/a"))
     }
 }
+
+@Suite("Tab labels, preview and recent order")
+struct TabManagementTests {
+    @Test func tabsWithTheSameNameGetTheirFolder() {
+        var tabs = TabStrip()
+        for path in ["/p/a/x.sql", "/p/b/x.sql", "/p/y.go"] { tabs.open(path) }
+        #expect(tabs.labels == [TabLabel(name: "x.sql", hint: "a"), TabLabel(name: "x.sql", hint: "b"), TabLabel(name: "y.go", hint: "")])
+    }
+
+    @Test func theHintGrowsUntilEveryTabIsTold() {
+        var tabs = TabStrip()
+        for path in ["/p/a/m/x.sql", "/p/b/m/x.sql", "/p/c/x.sql"] { tabs.open(path) }
+        #expect(tabs.labels.map(\.hint) == ["a/m", "b/m", "c"])
+    }
+
+    @Test func aPreviewIsReplacedAndAnEditOrAnOpenKeepsIt() {
+        var tabs = TabStrip()
+        tabs.open("/p/keep.go")
+        tabs.open("/p/one.go", preview: true)
+        #expect(tabs.previewPath == "/p/one.go" && tabs.isPreview("/p/one.go"))
+        tabs.open("/p/one.go", preview: true)
+        #expect(tabs.paths == ["/p/keep.go", "/p/one.go"] && tabs.previewPath == "/p/one.go")
+        tabs.close("/p/one.go")
+        #expect(tabs.previewPath == nil)
+        tabs.open("/p/two.go", preview: true)
+        tabs.open("/p/two.go")                       // opened for real: no longer a preview
+        #expect(tabs.previewPath == nil)
+        tabs.open("/p/three.go", preview: true)
+        tabs.setDirty("/p/three.go", true)           // an edit keeps it
+        #expect(tabs.previewPath == nil)
+        tabs.open("/p/four.go", preview: true)
+        tabs.open("/p/keep.go", preview: true)       // an open tab is not demoted to a preview
+        #expect(tabs.previewPath == "/p/four.go")
+        tabs.promote("/p/four.go")
+        #expect(tabs.previewPath == nil)
+    }
+
+    @Test func aRenamedPreviewStaysAPreview() {
+        var tabs = TabStrip()
+        tabs.open("/p/a.go", preview: true)
+        tabs.replace("/p/a.go", with: "/p/b.go")
+        #expect(tabs.previewPath == "/p/b.go")
+    }
+
+    @Test func recentPathsListTheLatestFirst() {
+        var tabs = TabStrip()
+        for path in ["/p/a", "/p/b", "/p/c"] { tabs.open(path) }
+        tabs.select("/p/a")
+        #expect(tabs.recentPaths == ["/p/a", "/p/c", "/p/b"])
+        tabs.close("/p/c")
+        #expect(tabs.recentPaths == ["/p/a", "/p/b"])
+    }
+}
