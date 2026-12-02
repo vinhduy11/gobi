@@ -9,3 +9,5 @@
 - **Sockets**: private 0700 directory, 0600 socket, peer-UID check, never unlink a socket that is not conclusively stale.
 - Never run tests, migrations or scripts against a database, Redis, OpenSearch, Kafka or MQTT without printing the
   resolved targets and getting the user's go-ahead.
+
+- `.gobi/settings.json` is read from the project folder, so it can come from someone else: it may hold only the theme, the editor settings, the toolchain choice and the active environment name. Never add a path to a program (gopls, a shell, a tool) or a secret to it.

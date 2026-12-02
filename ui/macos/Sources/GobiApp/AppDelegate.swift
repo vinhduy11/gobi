@@ -975,8 +975,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             while !condition() && Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.05)) }
         }
         let root = URL(fileURLWithPath: path)
-        let original = UserDefaults.standard.string(forKey: "gobi.toolchain." + root.path)
-        selfTestCleanups.append { if let original { UserDefaults.standard.set(original, forKey: "gobi.toolchain." + root.path) } else { UserDefaults.standard.removeObject(forKey: "gobi.toolchain." + root.path) } }
+        let original = ProjectConfigStore.shared(for: root).config.toolchain
+        selfTestCleanups.append { ProjectConfigStore.shared(for: root).update { $0.toolchain = original } }
         let controller = ProjectWindowController(root: root, kind: .module, isTrusted: true)
         controller.showWindow(nil)
         controller.openFile(root.appendingPathComponent("main.go"))
@@ -1025,8 +1025,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // gopls follows the choice: a module that needs a newer Go than the pinned one gets a problem, and loses it again on Auto.
         if let newerIndex = CommandLine.arguments.firstIndex(of: "--newer"), newerIndex + 1 < CommandLine.arguments.count {
             let newer = URL(fileURLWithPath: CommandLine.arguments[newerIndex + 1])
-            let key = "gobi.toolchain." + newer.path
-            defer { UserDefaults.standard.removeObject(forKey: key) }
+            defer { ProjectConfigStore.shared(for: newer).update { $0.toolchain = nil } }
             let second = ProjectWindowController(root: newer, kind: .module, isTrusted: true)
             second.showWindow(nil)
             second.openFile(newer.appendingPathComponent("main.go"))
@@ -1637,7 +1636,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         selfTestCleanups.append {
             try? FileManager.default.removeItem(at: root.appendingPathComponent(".gobi"))
             Keychain.delete("GOBI_SECRET", root: root.path)
-            UserDefaults.standard.removeObject(forKey: "gobi.activeEnvironment." + root.path)
+            ProjectConfigStore.shared(for: root).update { $0.activeEnvironment = nil }
         }
         let controller = ProjectWindowController(root: root, kind: .module, isTrusted: true)
         controller.showWindow(nil)

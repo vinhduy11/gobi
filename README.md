@@ -123,6 +123,10 @@ four old copies. Logs never hold file contents, secrets or full project paths. A
 next start. Help > Open Logs Folder shows the folder; Help > Copy Diagnostics copies versions, tool paths and the log tails
 for a bug report. See [logging](docs/architect/logging.md).
 
+## Project settings
+
+Opening a project creates `.gobi/` in its folder. `.gobi/settings.json` holds that project's theme, editor settings, Go toolchain choice and active environment (a project that was opened before starts from what the app had stored for it, so nothing changes at first). Changes made in Settings while a project window is in front are saved there; without a project, the app-wide settings apply. `.gobi/environments.toml` lives in the same folder. The folder ignores itself (`.gobi/.gitignore` holds `*`); it never holds a path to a program, a secret or a password.
+
 ## Architecture
 
 - `core/`: `gobid`, a cross-platform Go daemon. It supervises gopls and the other tools and talks to the UI over a local

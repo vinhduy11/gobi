@@ -35,7 +35,7 @@ final class ProjectEnvironments {
     let root: URL
     private(set) var file = EnvironmentFile()
     private(set) var loadError: String?
-    private var activeKey: String { "gobi.activeEnvironment." + root.path }
+    private var store: ProjectConfigStore { ProjectConfigStore.shared(for: root) }
 
     init(root: URL) {
         self.root = root
@@ -60,11 +60,11 @@ final class ProjectEnvironments {
 
     var activeName: String {
         get {
-            let stored = UserDefaults.standard.string(forKey: activeKey) ?? ""
+            let stored = store.config.activeEnvironment ?? ""
             if file.profiles.contains(where: { $0.name == stored }) { return stored }
             return (file.profiles.first(where: \.isDefault) ?? file.profiles.first)?.name ?? ""
         }
-        set { UserDefaults.standard.set(newValue, forKey: activeKey) }
+        set { store.update { $0.activeEnvironment = newValue } }
     }
 
     var active: EnvProfile? { file.profiles.first { $0.name == activeName } }

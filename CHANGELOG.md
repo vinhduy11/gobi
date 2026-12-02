@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+- Every project gets a `.gobi/` folder when it is opened. `.gobi/settings.json` keeps the project's theme, editor settings, Go toolchain choice and active environment (made from what the app had stored, so an older project changes nothing); Settings changes made with a project in front are saved there. The folder ignores itself with `.gobi/.gitignore`.
+
 ### Changed
 - About Gobi is its own themed window: the icon, the version, the build with its commit and release channel, the platform, the log folder, links to the release notes, the update check and the log folder, a button that copies the version information, and the licence.
 

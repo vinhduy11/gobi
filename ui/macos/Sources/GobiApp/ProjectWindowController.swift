@@ -206,7 +206,10 @@ final class ProjectWindowController: NSWindowController, NSOutlineViewDataSource
             window?.setContentSize(NSSize(width: 1200, height: 780))
             window?.center()
         }
-        toolchainSelection = ToolchainSelection.decode(UserDefaults.standard.string(forKey: toolchainKey) ?? "")
+        let store = configStore
+        ProjectScope.activate(store)
+        if let window { NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { _ in ProjectScope.release(store) } }
+        toolchainSelection = ToolchainSelection.decode(configStore.config.toolchain ?? "")
         loadBreakpoints()
         watches = WatchList.decode(UserDefaults.standard.string(forKey: "gobi.watches." + root.path) ?? "")
         loadToolFacts()
@@ -968,6 +971,7 @@ final class ProjectWindowController: NSWindowController, NSOutlineViewDataSource
     var commitPanelView: CommitPanelView { commitPanel }
 
     func windowDidBecomeKey(_ notification: Notification) {
+        ProjectScope.activate(configStore)
         if AppPreferences.git.refreshOnFocus { refreshGit() }
         checkDisk()
     }
@@ -1581,7 +1585,7 @@ final class ProjectWindowController: NSWindowController, NSOutlineViewDataSource
 
     // MARK: Go toolchain
 
-    private var toolchainKey: String { "gobi.toolchain." + root.path }
+    var configStore: ProjectConfigStore { ProjectConfigStore.shared(for: root) }
 
     var toolchainResolution: ToolchainChoice.Resolution {
         ToolchainChoice.resolve(toolchainSelection, goMod: moduleFacts, installs: goInstalls)
@@ -1622,7 +1626,7 @@ final class ProjectWindowController: NSWindowController, NSOutlineViewDataSource
 
     func setToolchain(_ selection: ToolchainSelection) {
         toolchainSelection = selection
-        UserDefaults.standard.set(selection.encoded(), forKey: toolchainKey)
+        configStore.update { $0.toolchain = selection.encoded() }
         applyGoRoot()
         refreshChrome()
     }

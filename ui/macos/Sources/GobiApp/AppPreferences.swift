@@ -38,9 +38,21 @@ enum AppPreferences {
         defaults.set(KeymapMigration.currentVersion, forKey: versionKey)
     }
 
+    /// The app-wide theme, whatever project is open.
+    static var storedTheme: ThemeSettings { ThemeSettings.decodeOrDefault(defaults.string(forKey: keys[5]) ?? "") }
+
+    /// The theme in force: the open project's from `.gobi/settings.json`, else the app-wide one. A change goes where it is read from.
     static var theme: ThemeSettings {
-        get { ThemeSettings.decodeOrDefault(defaults.string(forKey: keys[5]) ?? "") }
-        set { store(newValue.encoded(), keys[5]); ThemeController.apply() }
+        get { ProjectScope.current?.config.theme.map(ThemeSettings.decodeOrDefault) ?? storedTheme }
+        set {
+            if let project = ProjectScope.current {
+                project.update { $0.theme = newValue.encoded() }
+                NotificationCenter.default.post(name: didChange, object: nil)
+            } else {
+                store(newValue.encoded(), keys[5])
+            }
+            ThemeController.apply()
+        }
     }
 
     static var advanced: AdvancedSettings {
