@@ -4,6 +4,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-02
+
 ### Added
 - Syntax highlighting for HTML (`.html`, `.htm`: tags, attributes, entities, comments, tags that span lines), CSS (properties, selectors, colours, numbers with units, at-rules, comments), JavaScript (`.js`, `.mjs`, `.cjs`, `.jsx`) and TypeScript (`.ts`, `.mts`, `.cts`, `.tsx`), including template strings over several lines. Code inside `<script>` and `<style>` is not coloured yet.
 - Right-click an `.html` or `.htm` file (in the explorer, on its tab or in the editor) for Open in Browser: a list of the browsers installed on the machine, the default one first.
@@ -346,7 +348,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - The handshake and the control channel are binary now (protobuf wire format, hand-coded in `internal/wire` and `GobiClient/Wire.swift`, no dependency). A JSON handshake is refused with a reply that says so. The LSP channel still carries JSON-RPC because gopls speaks it and the broker passes the bytes through. Both sides test the same golden bytes; the wire parser has a fuzz test. Field layout in `docs/architect/wire-protocol.md`.
 - `gobid` with no arguments now serves instead of printing usage.
 
-[Unreleased]: https://github.com/vinhduy11/gobi/compare/v0.1.4...HEAD
+[Unreleased]: https://github.com/vinhduy11/gobi/compare/v0.1.5...HEAD
+[0.1.5]: https://github.com/vinhduy11/gobi/compare/v0.1.4...v0.1.5
 [0.1.4]: https://github.com/vinhduy11/gobi/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/vinhduy11/gobi/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/vinhduy11/gobi/compare/v0.1.1...v0.1.2
