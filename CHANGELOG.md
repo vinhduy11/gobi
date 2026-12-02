@@ -4,6 +4,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-02
+
 ### Added
 - Every project gets a `.gobi/` folder when it is opened. `.gobi/settings.json` keeps the project's theme, editor settings, Go toolchain choice and active environment (made from what the app had stored, so an older project changes nothing); Settings changes made with a project in front are saved there. The folder ignores itself with `.gobi/.gitignore`.
 - Preview tabs: a single click on a file in the explorer opens it in an italic tab that the next click replaces; an edit, a double-click on the tab or on the file, or opening it any other way keeps it.
@@ -337,7 +339,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - The handshake and the control channel are binary now (protobuf wire format, hand-coded in `internal/wire` and `GobiClient/Wire.swift`, no dependency). A JSON handshake is refused with a reply that says so. The LSP channel still carries JSON-RPC because gopls speaks it and the broker passes the bytes through. Both sides test the same golden bytes; the wire parser has a fuzz test. Field layout in `docs/architect/wire-protocol.md`.
 - `gobid` with no arguments now serves instead of printing usage.
 
-[Unreleased]: https://github.com/vinhduy11/gobi/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/vinhduy11/gobi/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/vinhduy11/gobi/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/vinhduy11/gobi/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/vinhduy11/gobi/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/vinhduy11/gobi/compare/v0.1.0...v0.1.1
