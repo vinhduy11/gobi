@@ -2074,6 +2074,7 @@ final class ProjectWindowController: NSWindowController, NSOutlineViewDataSource
             for title in ["Run", "Debug"] { menu.items.first { $0.title == title }.map { menu.removeItem($0) } }
             if menu.items.first?.isSeparatorItem == true { menu.removeItem(at: 0) }
         }
+        OpenInBrowser.add(to: menu, for: url)
         return menu
     }
 
@@ -2136,6 +2137,7 @@ final class ProjectWindowController: NSWindowController, NSOutlineViewDataSource
             for title in ["Run", "Debug"] { menu.items.first { $0.title == title }.map { menu.removeItem($0) } }
             if menu.items.first?.isSeparatorItem == true { menu.removeItem(at: 0) }
         }
+        if !node.isDirectory { OpenInBrowser.add(to: menu, for: url) }
         return menu
     }
 
@@ -2169,7 +2171,9 @@ final class ProjectWindowController: NSWindowController, NSOutlineViewDataSource
             "copyPath": { ContextMenus.copyToPasteboard(path) },
             "revealInFinder": { NSWorkspace.shared.activateFileViewerSelecting([url]) },
         ]
-        return ContextMenus.build(ContextMenuSpec.tab, handlers: handlers)
+        let menu = ContextMenus.build(ContextMenuSpec.tab, handlers: handlers)
+        OpenInBrowser.add(to: menu, for: url)
+        return menu
     }
 
     /// Shows the Terminal tab and runs `command` there, after changing to `folder`.

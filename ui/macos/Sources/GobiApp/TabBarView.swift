@@ -28,7 +28,13 @@ private final class TabItemView: NSView {
         if !tab.hint.isEmpty {
             text.append(NSAttributedString(string: "  " + tab.hint, attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: color.withAlphaComponent(0.55)]))
         }
+        // The attributed string carries the line break mode: a plain one wraps the name onto a second line.
+        let style = NSMutableParagraphStyle()
+        style.lineBreakMode = .byTruncatingMiddle
+        text.addAttribute(.paragraphStyle, value: style, range: NSRange(location: 0, length: text.length))
         label.attributedStringValue = text
+        label.maximumNumberOfLines = 1
+        label.usesSingleLineMode = true
         label.lineBreakMode = .byTruncatingMiddle
         closeButton.bezelStyle = .inline
         closeButton.isBordered = false

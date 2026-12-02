@@ -20,7 +20,7 @@ public enum LexState: UInt8, Sendable {
 }
 
 public enum SyntaxLanguage: Sendable {
-    case go, json, markdown, sql, shell, dockerfile, plain
+    case go, json, markdown, sql, shell, dockerfile, javascript, typescript, css, html, plain
 }
 
 public func tokenizeLine(_ line: [UInt16], state: LexState, language: SyntaxLanguage) -> (tokens: [SyntaxToken], end: LexState) {
@@ -31,6 +31,10 @@ public func tokenizeLine(_ line: [UInt16], state: LexState, language: SyntaxLang
     case .sql: return ScriptLexer.tokenize(line, state: state, dialect: .sql)
     case .shell: return ScriptLexer.tokenize(line, state: state, dialect: .shell)
     case .dockerfile: return ScriptLexer.tokenize(line, state: state, dialect: .dockerfile)
+    case .javascript: return ScriptLexer.tokenize(line, state: state, dialect: .javascript)
+    case .typescript: return ScriptLexer.tokenize(line, state: state, dialect: .typescript)
+    case .css: return CSSLexer.tokenize(line, state: state)
+    case .html: return HTMLLexer.tokenize(line, state: state)
     case .plain: return ([], .normal)
     }
 }

@@ -4,6 +4,13 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+- Syntax highlighting for HTML (`.html`, `.htm`: tags, attributes, entities, comments, tags that span lines), CSS (properties, selectors, colours, numbers with units, at-rules, comments), JavaScript (`.js`, `.mjs`, `.cjs`, `.jsx`) and TypeScript (`.ts`, `.mts`, `.cts`, `.tsx`), including template strings over several lines. Code inside `<script>` and `<style>` is not coloured yet.
+- Right-click an `.html` or `.htm` file (in the explorer, on its tab or in the editor) for Open in Browser: a list of the browsers installed on the machine, the default one first.
+
+### Fixed
+- A long tab name wrapped onto a second line; it is now cut with `…` in the middle, on one line.
+
 ## [0.1.4] - 2026-12-02
 
 ### Added

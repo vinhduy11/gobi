@@ -19,6 +19,12 @@ struct ScriptDialect {
     var doubledQuotes = false
     /// A backslash escapes inside a double-quoted string.
     var escapes = false
+    /// `//` starts a comment (JavaScript, TypeScript).
+    var slashComments = false
+    /// A backtick string runs over lines until the closing backtick.
+    var templateStrings = false
+    /// A number takes its letters too (`0x1F`, `1e5`, `10n`), and `$` starts or continues a name.
+    var scriptNames = false
 
     private static func words(_ list: String) -> Set<String> { Set(list.split(separator: " ").map(String.init)) }
 
@@ -31,6 +37,18 @@ struct ScriptDialect {
         keywords: words("if then else elif fi for while until do done case esac in function select time"),
         builtins: words("echo cd export exit return local read set unset source alias test true false shift eval exec trap printf pwd readonly declare"),
         quotes: [ascii("'"), ascii("\"")], hashComments: true, variables: true, dashInWords: true, escapes: true)
+
+    private static let javascriptKeywords = "break case catch class const continue debugger default delete do else export extends finally for function if import in instanceof let new of return super switch this throw try typeof var void while with yield async await static get set from as"
+    private static let javascriptBuiltins = "true false null undefined NaN Infinity console document window require module exports Promise Array Object Map Set JSON Math"
+
+    static let javascript = ScriptDialect(
+        keywords: words(javascriptKeywords), builtins: words(javascriptBuiltins),
+        quotes: [ascii("'"), ascii("\"")], blockComments: true, escapes: true, slashComments: true, templateStrings: true, scriptNames: true)
+
+    static let typescript = ScriptDialect(
+        keywords: words(javascriptKeywords + " interface type enum implements namespace declare abstract readonly private protected public keyof infer is asserts satisfies override"),
+        builtins: words(javascriptBuiltins + " unknown never any string number boolean symbol bigint object"),
+        quotes: [ascii("'"), ascii("\"")], blockComments: true, escapes: true, slashComments: true, templateStrings: true, scriptNames: true)
 
     static let dockerfile = ScriptDialect(
         keywords: words("from run cmd label maintainer expose env add copy entrypoint volume user workdir arg onbuild stopsignal healthcheck shell"),
@@ -69,6 +87,23 @@ enum ScriptLexer {
         }
         func onlySpaceBefore(_ index: Int) -> Bool { line[..<index].allSatisfy { $0 == 0x20 || $0 == 0x09 } }
 
+        /// Index just past the closing backtick at or after `from`, or nil (a backslash escapes).
+        func templateEnd(from: Int) -> Int? {
+            var scan = from
+            while scan < count {
+                if line[scan] == ascii("\\") { scan += 2; continue }
+                if line[scan] == ascii("`") { return scan + 1 }
+                scan += 1
+            }
+            return nil
+        }
+
+        if state == .rawString && dialect.templateStrings {
+            guard let end = templateEnd(from: 0) else { return (count > 0 ? [SyntaxToken(start: 0, length: Int32(count), kind: .string)] : [], .rawString) }
+            add(0, end, .string)
+            cursor = end
+        }
+
         if state == .blockComment {
             guard let end = blockCommentEnd(from: 0) else { return (count > 0 ? [SyntaxToken(start: 0, length: Int32(count), kind: .comment)] : [], .blockComment) }
             add(0, end, .comment)
@@ -80,6 +115,19 @@ enum ScriptLexer {
             if dialect.hashComments && unit == ascii("#") && (cursor == 0 || line[cursor - 1] == 0x20 || line[cursor - 1] == 0x09) {
                 add(cursor, count, .comment)
                 return (tokens, .normal)
+            }
+            if dialect.slashComments && unit == ascii("/") && cursor + 1 < count && line[cursor + 1] == ascii("/") {
+                add(cursor, count, .comment)
+                return (tokens, .normal)
+            }
+            if dialect.templateStrings && unit == ascii("`") {
+                guard let end = templateEnd(from: cursor + 1) else {
+                    add(cursor, count, .string)
+                    return (tokens, .rawString)
+                }
+                add(cursor, end, .string)
+                cursor = end
+                continue
             }
             if dialect.dashComments && unit == ascii("-") && cursor + 1 < count && line[cursor + 1] == ascii("-") {
                 add(cursor, count, .comment)
@@ -110,12 +158,12 @@ enum ScriptLexer {
                 cursor = end
             } else if isDigit(unit) {
                 var end = cursor + 1
-                while end < count && (isDigit(line[end]) || line[end] == ascii(".")) { end += 1 }
+                while end < count && (isDigit(line[end]) || line[end] == ascii(".") || (dialect.scriptNames && isIdentifierPart(line[end]))) { end += 1 }
                 add(cursor, end, .number)
                 cursor = end
-            } else if isIdentifierStart(unit) {
+            } else if isIdentifierStart(unit) || (dialect.scriptNames && unit == ascii("$")) {
                 var end = cursor + 1
-                while end < count && (isIdentifierPart(line[end]) || (dialect.dashInWords && line[end] == ascii("-"))) { end += 1 }
+                while end < count && (isIdentifierPart(line[end]) || (dialect.scriptNames && line[end] == ascii("$")) || (dialect.dashInWords && line[end] == ascii("-"))) { end += 1 }
                 let word = String(decoding: line[cursor ..< end], as: UTF16.self).lowercased()
                 let isFirst = onlySpaceBefore(cursor)
                 if isFirst { firstWord = word }

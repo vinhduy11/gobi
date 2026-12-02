@@ -152,3 +152,55 @@ struct ScriptTokenizerTests {
         #expect(lex(#"CMD ["app", "--port=$PORT"]"#, .dockerfile).tokens == ["keyword:CMD", #"string:"app""#, #"string:"--port=$PORT""#])
     }
 }
+
+@Suite("JavaScript, TypeScript, CSS and HTML tokenizers")
+struct WebTokenizerTests {
+    @Test func javascriptKeywordsNumbersAndComments() {
+        #expect(lex("const x = 42; // note", .javascript).tokens == ["keyword:const", "number:42", "comment:// note"])
+        #expect(lex("function f(a) { return a ?? null }", .javascript).tokens == ["keyword:function", "keyword:return", "builtin:null"])
+        #expect(lex(#"s = "it's" + 'x' + 0x1F"#, .javascript).tokens == [#"string:"it's""#, "string:'x'", "number:0x1F"])
+        #expect(lex("format iffy $el", .javascript).tokens.isEmpty)
+    }
+
+    @Test func javascriptTemplateStringsRunOverLines() {
+        let open = lex("let s = `a", .javascript)
+        #expect(open.tokens == ["keyword:let", "string:`a"] && open.end == .rawString)
+        let close = lex("b ${x}` + 1", .javascript, state: .rawString)
+        #expect(close.tokens == ["string:b ${x}`", "number:1"] && close.end == .normal)
+    }
+
+    @Test func typescriptAddsTypes() {
+        #expect(lex("interface Foo { readonly id: number }", .typescript).tokens == ["keyword:interface", "keyword:readonly", "builtin:number"])
+        #expect(lex("type A = string | null", .typescript).tokens == ["keyword:type", "builtin:string", "builtin:null"])
+    }
+
+    @Test func cssPropertiesValuesAndSelectors() {
+        #expect(lex("color: #fff; margin: 10px 0.5em !important;", .css).tokens == ["key:color", "number:#fff", "key:margin", "number:10px", "number:0.5em", "keyword:!important"])
+        #expect(lex("a:hover { color: red }", .css).tokens == ["key:color"])
+        #expect(lex("@media (max-width: 600px) {", .css).tokens == ["keyword:@media", "number:600px"])
+        #expect(lex(".card > #main {", .css).tokens == ["typeName:.card", "constant:#main"])
+        #expect(lex(#"content: "x"; --gap: 4px;"#, .css).tokens == ["key:content", #"string:"x""#, "key:--gap", "number:4px"])
+        let open = lex("/* start", .css)
+        #expect(open.tokens == ["comment:/* start"] && open.end == .blockComment)
+        #expect(lex("end */ a {", .css, state: .blockComment).tokens == ["comment:end */"])
+    }
+
+    @Test func htmlTagsAttributesEntitiesAndComments() {
+        #expect(lex(#"<div class="a" id=b>text &amp; more</div>"#, .html).tokens == ["keyword:div", "property:class", #"string:"a""#, "property:id", "constant:&amp;", "keyword:div"])
+        #expect(lex("<!DOCTYPE html>", .html).tokens == ["keyword:<!DOCTYPE html>"])
+        #expect(lex("<p>a < b</p>", .html).tokens == ["keyword:p", "keyword:p"])
+        #expect(lex("x <!-- hi --> y", .html).tokens == ["comment:<!-- hi -->"])
+        let open = lex("<!-- start", .html)
+        #expect(open.tokens == ["comment:<!-- start"] && open.end == .blockComment)
+        #expect(lex("end --> <b>", .html, state: .blockComment).tokens == ["comment:end -->", "keyword:b"])
+    }
+
+    @Test func anHtmlTagCanSpanLines() {
+        let first = lex("<input", .html)
+        #expect(first.tokens == ["keyword:input"] && first.end == .rawString)
+        let middle = lex(#"  type="text" disabled"#, .html, state: .rawString)
+        #expect(middle.tokens == ["property:type", #"string:"text""#, "property:disabled"] && middle.end == .rawString)
+        let last = lex("/>", .html, state: .rawString)
+        #expect(last.tokens.isEmpty && last.end == .normal)
+    }
+}

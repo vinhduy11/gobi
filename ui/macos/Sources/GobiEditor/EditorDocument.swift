@@ -78,6 +78,10 @@ public final class EditorDocument: NSObject, NSTextStorageDelegate {
         case "json": return "json"
         case "md", "markdown": return "markdown"
         case "sql": return "sql"
+        case "html", "htm": return "html"
+        case "css": return "css"
+        case "js", "mjs", "cjs", "jsx": return "javascript"
+        case "ts", "mts", "cts", "tsx": return "typescript"
         case "sh", "bash", "zsh": return "shell"
         case "dockerfile": return "dockerfile"
         default:
@@ -92,6 +96,10 @@ public final class EditorDocument: NSObject, NSTextStorageDelegate {
         case "json": return .json
         case "markdown": return .markdown
         case "sql": return .sql
+        case "html": return .html
+        case "css": return .css
+        case "javascript": return .javascript
+        case "typescript": return .typescript
         case "shell": return .shell
         case "dockerfile": return .dockerfile
         default: return .plain
