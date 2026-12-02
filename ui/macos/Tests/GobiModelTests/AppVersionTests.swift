@@ -38,3 +38,12 @@ import Testing
         #expect(AppVersion.display(version: "dev", build: "", commit: "") == "dev")
     }
 }
+
+@Suite("About text")
+struct AboutTextTests {
+    @Test func buildLineNamesBuildCommitAndChannel() {
+        #expect(AppVersion.buildLine(version: "0.1.3", build: "412", commit: "abc1234") == "Build #412 (abc1234) · release")
+        #expect(AppVersion.buildLine(version: "0.2.0-beta.1", build: "9", commit: "abc1234-dirty") == "Build #9 (abc1234-dirty) · pre-release")
+        #expect(AppVersion.buildLine(version: "dev", build: "", commit: "") == "Build #dev · development")
+    }
+}

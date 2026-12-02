@@ -4,6 +4,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Changed
+- About Gobi is its own themed window: the icon, the version, the build with its commit and release channel, the platform, the log folder, links to the release notes, the update check and the log folder, a button that copies the version information, and the licence.
+
 ## [0.1.3] - 2026-12-01
 
 ### Added

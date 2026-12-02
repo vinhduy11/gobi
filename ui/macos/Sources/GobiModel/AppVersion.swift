@@ -72,4 +72,11 @@ public struct AppVersion: Equatable, Comparable, Sendable {
         if !commit.isEmpty { details.append(commit) }
         return details.isEmpty ? version : "\(version) (\(details.joined(separator: ", ")))"
     }
+
+    /// The second line of the About window: `Build #412 (abc1234) · release`. A build run from the build folder has no version file.
+    public static func buildLine(version: String, build: String, commit: String) -> String {
+        guard let parsed = parse(version) else { return "Build #dev · development" }
+        let number = build.isEmpty ? "dev" : build
+        return "Build #\(number)" + (commit.isEmpty ? "" : " (\(commit))") + (parsed.isPrerelease ? " · pre-release" : " · release")
+    }
 }
